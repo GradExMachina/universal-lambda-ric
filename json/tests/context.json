@@ -1,0 +1,19 @@
+{
+  "request_id": "req",
+  "invocation_id": "attempt",
+  "deadline": 1900000000000,
+  "invoked_function_arn": "arn:example",
+  "tenant_id": "tenant",
+  "identity": {"cognitoIdentityId": "id", "identity_pool_id": "pool"},
+  "client_context": {
+    "client": {
+      "installation_id": "i", "app_title": "a", "appVersionName": "v",
+      "app_version_code": "1", "appPackageName": "p"
+    },
+    "custom": {"hello": "world"}
+  },
+  "env_config": {
+    "function_name": "demo", "version": "1", "log_stream": "s",
+    "log_group": "g", "memory": 1024
+  }
+}

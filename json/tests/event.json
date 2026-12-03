@@ -1,0 +1,39 @@
+{
+  "context": {
+    "request_id": "req",
+    "invocation_id": "attempt",
+    "deadline": 1900000000000,
+    "invoked_function_arn": "arn:example",
+    "tenant_id": "tenant",
+    "identity": {
+      "identityId": "id",
+      "identityPoolId": "pool"
+    },
+    "client_context": {
+      "client": {
+        "installationId": "i",
+        "appTitle": "a",
+        "appVersionName": "v",
+        "appVersionCode": "1",
+        "appPackageName": "p"
+      },
+      "custom": {
+        "hello": "world"
+      },
+      "environment": {}
+    },
+    "env_config": {
+      "function_name": "demo",
+      "version": "1",
+      "log_stream": "s",
+      "log_group": "g",
+      "memory": 1024
+    },
+    "xray_trace_id": null
+  },
+  "payload": [
+    1,
+    2,
+    3
+  ]
+}

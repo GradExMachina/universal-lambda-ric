@@ -1,0 +1,5 @@
+module RicNative {
+    header "../../include/fadews_ric.h"
+    link "fadews_ric_ffi"
+    export *
+}

@@ -1,0 +1,12 @@
+{"name":"host","baseline":72.1171875,"requireMs":1.0238819999999862,"loaded":72.4921875,"small":72.7421875,"large":93.828125,"retained":88.3203125,"peak":106.11328125}
+{"name":"serde","baseline":73.4140625,"requireMs":1.0201569999999975,"loaded":73.6640625,"small":73.7890625,"large":85.09375,"retained":79.4765625,"peak":91.5390625}
+{"name":"serde","baseline":72.62109375,"requireMs":0.9752590000000083,"loaded":73.12109375,"small":73.12109375,"large":84.31640625,"retained":78.6953125,"peak":90.74609375}
+{"name":"host","baseline":71.4296875,"requireMs":1.0043210000000045,"loaded":71.8046875,"small":71.8046875,"large":93.1796875,"retained":87.67578125,"peak":104.890625}
+{"name":"host","baseline":72.3984375,"requireMs":0.996403000000015,"loaded":72.7734375,"small":73.05078125,"large":94.34375,"retained":88.83984375,"peak":106.0546875}
+{"name":"serde","baseline":71.5703125,"requireMs":1.0267949999999928,"loaded":71.9453125,"small":71.9453125,"large":83.328125,"retained":77.71484375,"peak":89.8203125}
+{"name":"serde","baseline":71.56640625,"requireMs":1.0144129999999905,"loaded":71.94140625,"small":71.94140625,"large":85.1640625,"retained":79.5390625,"peak":91.56640625}
+{"name":"host","baseline":71.90625,"requireMs":1.005486000000019,"loaded":72.15625,"small":72.28125,"large":93.65234375,"retained":88.1484375,"peak":105.36328125}
+{"name":"host","baseline":72.0546875,"requireMs":1.0239559999999983,"loaded":72.5546875,"small":72.5546875,"large":93.9375,"retained":88.45703125,"peak":105.65234375}
+{"name":"serde","baseline":72.47265625,"requireMs":0.9905370000000175,"loaded":72.97265625,"small":72.97265625,"large":84.171875,"retained":78.5546875,"peak":90.59765625}
+{"name":"serde","baseline":72.75,"requireMs":0.9847110000000043,"loaded":73,"small":73.125,"large":84.421875,"retained":78.8046875,"peak":90.875}
+{"name":"host","baseline":71.625,"requireMs":0.9885669999999891,"loaded":71.875,"small":72,"large":93.21875,"retained":87.70703125,"peak":105.50390625}

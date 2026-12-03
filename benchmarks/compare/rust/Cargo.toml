@@ -1,0 +1,17 @@
+[workspace]
+
+[package]
+name = "upstream-replay"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+lambda_runtime = "=1.5.0"
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[profile.release]
+panic = "abort"
+codegen-units = 1
+lto = true

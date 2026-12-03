@@ -1,0 +1,13 @@
+host,case,parser,bytes,samples,median_ms,p95_ms
+Node,durable,builtin,5777639,100,10.428,15.254
+Node,durable,predecoded,5777639,100,8.263,10.42
+Node,durable,serde,5777639,100,4.55,6.898
+Node,objects,builtin,507511,100,4.444,5.043
+Node,objects,predecoded,507511,100,4.382,4.699
+Node,objects,serde,507511,100,18.561,20.912
+Python,durable,builtin,5777639,100,8.514,8.562
+Python,durable,serde,5777639,100,2.572,2.602
+Python,durable,stdlib,5777639,100,3.717,3.805
+Python,objects,builtin,507511,100,12.417,12.71
+Python,objects,serde,507511,100,9.057,9.965
+Python,objects,stdlib,507511,100,11.037,11.135

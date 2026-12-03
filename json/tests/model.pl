@@ -1,0 +1,12 @@
+use strict;
+use warnings;
+use lib 'json/generated';
+use LambdaModel;
+use JSON::XS qw(decode_json);
+open my $f, '<', 'json/tests/event.json' or die $!;
+my $e = LambdaModel::LambdaEvent->from_hash(decode_json(do { local $/; <$f> }));
+die unless $e->{context}->isa("LambdaModel::Context");
+die unless $e->{context}{identity}{identityPoolId} eq 'pool';
+die unless $e->{context}{deadline} == 1900000000000;
+die if defined $e->{context}{xray_trace_id};
+die unless $e->{payload}[2] == 3;

@@ -1,0 +1,5 @@
+host,parser,workflows,transport_json_ms,active_ms,peak_replay_MiB
+node,host,12,74.3,963.3,105.6
+node,serde,12,38.7,934.8,90.8
+python,host,12,56.3,1093.5,39.7
+python,serde,12,29.7,1065.3,35.2

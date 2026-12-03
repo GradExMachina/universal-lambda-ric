@@ -1,0 +1,12 @@
+{"name": "host", "initial": 22.29296875, "load_ms": 0.64587, "warm": 22.77734375, "large": 22.81640625, "retained": 22.81640625, "peak": 40.12890625}
+{"name": "serde", "initial": 22.1640625, "load_ms": 0.616784, "warm": 22.6484375, "large": 28.7109375, "retained": 28.7109375, "peak": 34.0703125}
+{"name": "serde", "initial": 22.7578125, "load_ms": 0.618154, "warm": 23.2421875, "large": 23.3046875, "retained": 23.3046875, "peak": 35.15234375}
+{"name": "host", "initial": 21.96875, "load_ms": 0.615307, "warm": 22.453125, "large": 28.4921875, "retained": 28.4921875, "peak": 39.3671875}
+{"name": "host", "initial": 22.55078125, "load_ms": 0.558659, "warm": 23.03515625, "large": 29.07421875, "retained": 29.07421875, "peak": 39.83984375}
+{"name": "serde", "initial": 22.84375, "load_ms": 0.600579, "warm": 23.328125, "large": 23.390625, "retained": 23.390625, "peak": 35.1640625}
+{"name": "serde", "initial": 22.72265625, "load_ms": 0.583251, "warm": 23.20703125, "large": 23.26953125, "retained": 23.26953125, "peak": 35.1171875}
+{"name": "host", "initial": 22.57421875, "load_ms": 0.558791, "warm": 23.05859375, "large": 29.09765625, "retained": 29.09765625, "peak": 39.97265625}
+{"name": "host", "initial": 22.1640625, "load_ms": 0.62791, "warm": 22.6484375, "large": 28.6875, "retained": 28.6875, "peak": 39.5390625}
+{"name": "serde", "initial": 22.79296875, "load_ms": 0.552244, "warm": 23.27734375, "large": 23.33984375, "retained": 23.33984375, "peak": 35.1875}
+{"name": "serde", "initial": 22.953125, "load_ms": 0.608743, "warm": 23.4375, "large": 23.5, "retained": 23.5, "peak": 35.34375}
+{"name": "host", "initial": 23.39453125, "load_ms": 0.570737, "warm": 23.87890625, "large": 23.91796875, "retained": 23.91796875, "peak": 39.28125}

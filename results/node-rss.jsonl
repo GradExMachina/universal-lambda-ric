@@ -1,0 +1,12 @@
+{"name":"cpp","baseline":71.4765625,"requireMs":0.9765060000000005,"loaded":71.890625,"small":78.08203125,"large":133.71875,"retained":133.71875,"peak":154.171875}
+{"name":"rust","baseline":72.47265625,"requireMs":0.8789079999999956,"loaded":72.59765625,"small":72.72265625,"large":94.10546875,"retained":88.61328125,"peak":105.81640625}
+{"name":"rust","baseline":71.4140625,"requireMs":0.9139839999999992,"loaded":71.5390625,"small":71.7890625,"large":87.88671875,"retained":82.41015625,"peak":101.76171875}
+{"name":"cpp","baseline":72.54296875,"requireMs":0.9034659999999803,"loaded":73.08203125,"small":79.1953125,"large":134.83203125,"retained":134.83203125,"peak":154.62109375}
+{"name":"cpp","baseline":71.51953125,"requireMs":0.956986999999998,"loaded":71.93359375,"small":78.0546875,"large":133.69140625,"retained":133.69140625,"peak":154.14453125}
+{"name":"rust","baseline":71.73046875,"requireMs":0.884461999999985,"loaded":71.98046875,"small":72.23046875,"large":93.3984375,"retained":87.98828125,"peak":105.68359375}
+{"name":"rust","baseline":71.37109375,"requireMs":0.8918549999999925,"loaded":71.49609375,"small":71.87109375,"large":92.875,"retained":87.4453125,"peak":101.66015625}
+{"name":"cpp","baseline":72.56640625,"requireMs":0.8954249999999888,"loaded":73.10546875,"small":79.1796875,"large":134.77734375,"retained":134.77734375,"peak":154.56640625}
+{"name":"cpp","baseline":71.625,"requireMs":0.9789259999999729,"loaded":72.0390625,"small":78.18359375,"large":133.83984375,"retained":133.83984375,"peak":154.29296875}
+{"name":"rust","baseline":72.09375,"requireMs":0.8661659999999927,"loaded":72.21875,"small":72.21875,"large":93.40625,"retained":87.98046875,"peak":105.69140625}
+{"name":"rust","baseline":72.8359375,"requireMs":0.8630560000000003,"loaded":73.0859375,"small":73.2109375,"large":89.7421875,"retained":84.30078125,"peak":109.8359375}
+{"name":"cpp","baseline":71.6015625,"requireMs":1.0236110000000167,"loaded":72.140625,"small":78.2734375,"large":133.78515625,"retained":133.78515625,"peak":154.3125}

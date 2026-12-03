@@ -1,0 +1,7 @@
+<Project>
+  <!-- SourceLink in .NET 10 assumes a SHA-1 repository. -->
+  <PropertyGroup>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+</Project>
