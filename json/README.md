@@ -2,6 +2,8 @@
 
 This opt-in experiment has two parts. A Serde visitor builds host values from arbitrary JSON payloads. A proc macro generates field assignments and a schema from Rust records. The schema renderer runs separately, so normal builds leave generated files alone.
 
+The default codec uses `serde_json` 1.0.154 and the six invocation records in [types.rs](src/types.rs). For service-specific payloads, see the [optional AWS Rust event models](../events/README.md). They leave the default parser and the measurements below unchanged.
+
 ## Try it
 
 Run `make test-json` at the repository root. The optional addons live under `dist/json`. The usual builds and entry points keep their original behavior. The optional Rust libraries use `no_std` with `alloc`. Derives, the schema example and the test runners use the build host's standard library. The Linux addon links libgcc_s for references in prebuilt Rust allocation routines. Its panic policy is abort.

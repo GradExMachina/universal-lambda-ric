@@ -1,0 +1,26 @@
+[workspace]
+
+[package]
+name = "universal-ric-events"
+version = "0.1.0"
+license = "Apache-2.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+aws_lambda_events = "=1.2.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+fadews-json = { path = "../json" }
+
+[profile.release]
+opt-level = 2
+strip = "symbols"
+
+[dev-dependencies]
+serde_derive_internals = "=0.30.0"
+syn = { version = "3", features = ["full"] }
+quote = "1"

@@ -1,0 +1,13 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const {validate, parseEvent} = require("../hosts/events.cjs");
+process.env.AWS_LAMBDA_RUNTIME_API = "127.0.0.1:1";
+const context = fs.readFileSync("json/tests/context.json");
+const payload = Buffer.from('{"Records":[{"body":"text","future":42}]}');
+const e = parseEvent("sqs::SqsEvent", payload, context);
+assert.deepEqual(e.payload, JSON.parse(payload));
+assert.equal(e.context.identity.identityPoolId, "pool");
+assert.throws(() => validate("sqs::SqsEventObj", payload), TypeError);
+assert.throws(() => validate("sqs::SqsEvent", Buffer.from("{}")), TypeError);
+assert.throws(() => validate("missing", payload), RangeError);
+console.log("PASS Node typed service event and preservation of additional fields");

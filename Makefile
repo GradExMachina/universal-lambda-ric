@@ -125,3 +125,41 @@ test-extra-models:
 	perl json/tests/model.pl
 	pwsh -NoProfile -NonInteractive -File json/tests/model.ps1
 	zig test --dep model -Mroot=json/tests/model.zig -Mmodel=json/generated/model.zig
+
+# AWS event decoders are a separate std-enabled library. Default builds
+# and the generic JSON addons don't link it.
+EVENTS_CARGO = --locked --manifest-path events/Cargo.toml --target-dir target/events
+NODE_INCLUDE ?= /usr/include/node
+.PHONY: events events-node test-events
+events: | dist
+	mkdir -p dist/events
+	$(CARGO) build $(EVENTS_CARGO) --release
+	cp target/events/release/libuniversal_ric_events.so dist/events/libuniversal_ric_events.so.tmp
+	mv dist/events/libuniversal_ric_events.so.tmp dist/events/libuniversal_ric_events.so
+
+events-node: events
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared -Iinclude -I$(NODE_INCLUDE) events/hosts/node.c -Ldist/events -luniversal_ric_events -Wl,-rpath,'$$ORIGIN' -o dist/events/check.node
+
+test-events: events-node json
+	$(CARGO) test $(EVENTS_CARGO) --release --test typed
+	$(PYTHON) events/catalog.py --check
+	PYTHONPATH=dist/json:events:events/hosts $(PYTHON) events/tests/check.py
+	$(NODE) events/tests/node.cjs
+
+.PHONY: event-models
+event-models:
+	$(PYTHON) events/generate.py
+
+.PHONY: events-r test-event-hosts
+events-r: events
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared -Iinclude $(R_CPPFLAGS) events/hosts/r.c -Ldist/events -luniversal_ric_events -Wl,-rpath,'$$ORIGIN' -o dist/events/check_r.so
+
+test-event-hosts: events-r ffi
+	DART=$(DART) DOTNET=$(DOTNET) bash events/tests/hosts.sh
+
+MYPY ?= mypy
+.PHONY: test-event-models
+test-event-models: event-models
+	$(TSC) --noEmit --strict --module node16 --types node $(if $(TYPE_ROOTS),--typeRoots $(TYPE_ROOTS)) events/tests/model.cts
+	MYPYPATH=dist/events $(MYPY) --cache-dir dist/mypy --python-version 3.12 dist/events/aws_events.pyi events/tests/types_python.py
+	PYTHONPATH=events:$(PYTHONPATH) $(PYTHON) events/tests/schema.py

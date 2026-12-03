@@ -90,6 +90,12 @@ For a minimal echo runtime, set `AWS_LAMBDA_RUNTIME_API` to the Runtime API host
 
 Node and CPython retain the existing RIC native entry points. Node's `receive()` returns a Buffer and all metadata. Legacy `next()` retains its JSON string and original header set. Use `respond()` and `reportError()` to forward the invocation ID and surface POST failures. Replacing an addon alone does not wire new features into an existing bootstrap.
 
+## Service event models
+
+The [optional service models](events/README.md) reuse the Rust deserializers from `aws_lambda_events` 1.2.1. The registry covers 475 public types in 43 modules, including nested records and responses. A separate local durable model covers the simulator envelope. Rust can decode directly to the chosen type. Other hosts can validate raw bytes through a separate library, and TypeScript and Python can generate field hints.
+
+This layer uses `std` and is disabled by default. The shared core and the generic JSON visitor retain their `no_std` builds. The visitor uses `serde_json` 1.0.154 with `alloc` and `float_roundtrip`. There is no `simd-json` backend. The saved performance results exclude service-model validation.
+
 ## SnapStart and reseeding
 
 In a custom container bootstrap, invoke the binding's lifecycle helper once after initialization and before polling. It skips both callbacks unless `AWS_LAMBDA_INITIALIZATION_TYPE` is `snap-start`.
@@ -134,4 +140,4 @@ The model tests also require TypeScript and nlohmann/json. The Swift probe check
 
 ## License
 
-The original repository uses [MIT](LICENSE). The client, bindings, benchmarks, tests and AWS-derived records use [Apache 2.0](LICENSE-APACHE). See [NOTICE](NOTICE), [transport dependency licenses](THIRD-PARTY-LICENSES) and [codec dependency licenses](json/THIRD-PARTY-LICENSES).
+The original repository uses [MIT](LICENSE). The client, bindings, benchmarks, tests and AWS-derived records use [Apache 2.0](LICENSE-APACHE). The upstream service payload definitions have their own [MIT notice](events/LICENSE-aws-lambda-events). See [NOTICE](NOTICE), [transport dependency licenses](THIRD-PARTY-LICENSES) and [codec dependency licenses](json/THIRD-PARTY-LICENSES).
