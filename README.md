@@ -6,6 +6,23 @@ Thirteen hosts share a Linux Rust transport built with `#![no_std]`, `alloc` and
 
 This is a research prototype with no AWS affiliation or endorsement. The host still owns handler loading, scheduling, credentials, application state and SDK integration. No AWS deployment or real snapshot was used.
 
+## Use the Node.js client in Docker
+
+For an existing AWS Node.js 24 container, build the client locally for your function's architecture.
+
+```sh
+docker buildx build --platform linux/arm64 --provenance=false --load \
+  -f docker/node/Dockerfile --target client -t universal-ric-client:local .
+```
+
+Add one line after `FROM public.ecr.aws/lambda/nodejs:24` in your Dockerfile. Keep the existing handler and `CMD`.
+
+```dockerfile
+RUN --mount=from=universal-ric-client:local,target=/ric node /ric/install.cjs /var/runtime
+```
+
+The default keeps the AWS JavaScript bootstrap unchanged. Append `receiveJson` to opt into direct decoding with the usual Lambda context. See the [Docker guide](docker/node/README.md) for Debian images, x86-64, streaming, optional restore hooks and a [benchmark against the stock AWS image](docker/node/README.md#durable-replay-in-docker).
+
 ## Run a comparison
 
 On Linux with a recent stable Rust compiler, a C toolchain, Make, Git and Python 3, start with the Rust pair. The [build guide](benchmarks/compare/README.md) lists the dependencies and exact baseline for each host.
@@ -136,7 +153,7 @@ Rust and Node call the crate directly. The other shared bindings use the [C ABI]
 
 For a minimal echo runtime, set `AWS_LAMBDA_RUNTIME_API` to the Runtime API host and port and run `dist/bootstrap` or `dist/zig-bootstrap`. Zig also accepts `stream` to echo in chunks. Its probe handles the request ID, invocation ID and content type. The 13 shared clients expose nine metadata fields. Java and LLRT are out of scope.
 
-Node and CPython retain the existing RIC native entry points. Node's `receive()` returns a Buffer and all metadata. Legacy `next()` retains its JSON string and original header set. Use `respond()` and `reportError()` to forward the invocation ID and surface POST failures. Replacing an addon alone does not wire new features into an existing bootstrap.
+Node and CPython retain the existing RIC native entry points. Node's `receive()` returns a Buffer and all metadata. Legacy `next()` returns a JSON string and includes the invocation ID when present. `done()` and `error()` forward that ID if the bootstrap passes it. Use `respond()` and `reportError()` to surface POST failures. Replacing an addon alone does not wire new features into an existing bootstrap.
 
 ## Service event models
 

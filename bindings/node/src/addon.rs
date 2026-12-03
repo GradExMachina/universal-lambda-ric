@@ -73,9 +73,7 @@ impl Session {
     fn invocation(&self, env: Env) -> Result<Handle> {
         let headers = env.object()?;
         for field in Field::ALL {
-            if self.mode == Delivery::Text
-                && matches!(field, Field::ContentType | Field::InvocationId)
-            {
+            if self.mode == Delivery::Text && field == Field::ContentType {
                 continue;
             }
             let bytes = self.event.header(field);
@@ -113,7 +111,8 @@ impl Session {
 }
 
 fn post(env: Env, info: Handle, error: bool) -> Result<Handle> {
-    let args = env.args(info, if error { 3 } else { 2 })?;
+    let required = if error { 3 } else { 2 };
+    let args = env.args(info, required)?;
     let mut s = take(env)?;
     // Reuse the poll allocation to encode strings once. sendmsg borrows
     // the body, while the core formats the HTTP headers separately.
@@ -127,10 +126,15 @@ fn post(env: Env, info: Handle, error: bool) -> Result<Handle> {
     };
     let id = append(args[0])?;
     let cause = if error { append(args[2])? } else { 0..0 };
+    let attempt = if env.absent(args[required])? {
+        0..0
+    } else {
+        append(args[required])?
+    };
     let body = append(args[1])?;
     let reply = Reply {
         request_id: &bytes[id],
-        invocation_id: &[],
+        invocation_id: &bytes[attempt],
         content_type: b"application/json",
     };
     let result = if error {

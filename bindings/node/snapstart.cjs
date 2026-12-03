@@ -21,3 +21,16 @@ module.exports = async function snapstart(client, before, after) {
     throw e;
   }
 };
+
+// The optional Docker integration runs after the upstream handler loader.
+module.exports.fromTaskRoot = async function (client, concurrent) {
+  let hooks;
+  await module.exports(client, async () => {
+    if (concurrent) throw Error("SnapStart hooks require a single worker");
+    const file = require("node:path").join(process.env.LAMBDA_TASK_ROOT, "lambda-snapstart.mjs");
+    hooks = await import(require("node:url").pathToFileURL(file));
+    if (typeof hooks.beforeSnapshot !== "function" || typeof hooks.afterRestore !== "function")
+      throw Error("Export beforeSnapshot and afterRestore from lambda-snapstart.mjs");
+    await hooks.beforeSnapshot();
+  }, seed => hooks.afterRestore(seed));
+};

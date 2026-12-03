@@ -15,6 +15,7 @@ type Callback = unsafe extern "C" fn(Env, Handle) -> Handle;
 pub struct Env(Handle);
 
 unsafe extern "C" {
+    fn napi_typeof(e: Env, v: Handle, kind: *mut i32) -> i32;
     fn napi_create_function(
         e: Env,
         name: *const c_char,
@@ -131,7 +132,21 @@ impl Env {
             };
             return self.invalid(msg);
         }
+        // Node-API fills unused slots with JS undefined. Mark missing args so
+        // the two-argument RIC path needn't inspect an optional attempt ID.
+        if argc < args.len() {
+            args[argc..].fill(null_mut());
+        }
         Ok(args)
+    }
+
+    pub fn absent(self, v: Handle) -> Result<bool> {
+        if v.is_null() {
+            return Ok(true);
+        }
+        let mut kind = 0;
+        check(unsafe { napi_typeof(self, v, &mut kind) })?;
+        Ok(kind == 0) // napi_undefined
     }
 
     // Write UTF-8 directly to the send buffer. On a warm connection the
