@@ -53,6 +53,24 @@ Julia took **192.98 ms** and peaked at **299.76 MiB**. Standalone Zig took **135
 
 [All medians, p95s and first-sequence memory](results/compare/summary.csv) · [Raw samples](results/compare/samples.jsonl) · [Methods and limitations](benchmarks/compare/README.md)
 
+### Node.js with and without event validation
+
+Keeping `JSON.parse` and the `next()`/`done()` interface, switching from the Node.js RIC 4.0.3 C++ addon to Rust cut median replay time by **52.5%**. With event validation enabled, Rust took **64.8% less time** and used **27.8% less peak process memory** than the C++ baseline.
+
+This separate run used Node.js 26.13.1 on Linux ARM64 loopback. Each path ran the same nine durable events in 24 fresh processes, yielding 120 warm replays. The SDK and handler were outside the timed interval.
+
+| Node.js path | Nine events, ms | Peak process memory, MiB |
+|---|---:|---:|
+| C++ addon + `JSON.parse` | 115.72 | 204.0 |
+| Rust addon + `JSON.parse` | 55.00 | 164.0 |
+| Rust `receiveJson()` | 27.29 | 116.8 |
+| Rust with normalized context | 29.63 | 141.4 |
+| Rust with normalized context and validation | 40.77 | 147.2 |
+
+Only the last two paths build the normalized context. Validation adds a second parse. TypeScript declarations alone do no work at runtime. On a synthetic 1 KiB SQS event, the validated path and the C++ baseline were nearly tied at **213 and 218 µs** per event.
+
+[Reproduce the Node.js comparison](results/node-events/README.md#comparison-with-the-original-c-addon) · [Medians and p95s](results/node-events/native.csv) · [Raw samples](results/node-events/native.jsonl)
+
 ### Including the durable SDK and handler
 
 An earlier [local SDK test](benchmarks/README.md) measured the time spent executing the nine invocations, including checkpointing and the handler. With host JSON decoding, median active time went from **1,008.5 to 977.3 ms** for Node.js and **1,137.8 to 1,092.2 ms** for Python. The gains were much smaller than in replay alone. Neither test measures service latency, cold starts or billing.
