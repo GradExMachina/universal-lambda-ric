@@ -1,0 +1,15 @@
+{
+  "Records": [
+    {
+      "messageId": "",
+      "body": "caf\u00e9",
+      "attributes": {"__proto__": "42", "other": "abc"},
+      "messageAttributes": {
+        "probe": {"binaryValue": "AP8=", "stringListValues": ["a","b"], "binaryListValues": ["AA=="]}
+      },
+      "eventSourceARN": "arn:example",
+      "extra": 1
+    },
+    {"attributes": null, "messageAttributes": null}
+  ]
+}

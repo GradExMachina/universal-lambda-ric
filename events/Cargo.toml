@@ -1,4 +1,10 @@
 [workspace]
+members = ["objects"]
+default-members = ["."]
+resolver = "3"
+
+[workspace.dependencies]
+aws_lambda_events = { version = "=1.2.1", default-features = false }
 
 [package]
 name = "universal-ric-events"
@@ -11,7 +17,7 @@ publish = false
 crate-type = ["rlib", "cdylib"]
 
 [dependencies]
-aws_lambda_events = "=1.2.1"
+aws_lambda_events = { workspace = true, features = ["default"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 fadews-json = { path = "../json" }

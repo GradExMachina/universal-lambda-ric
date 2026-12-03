@@ -1,0 +1,41 @@
+import Foundation
+
+public enum SqsParseError: Error { case invalidPayload }
+fileprivate final class Reader {
+    let bytes: UnsafeMutablePointer<UInt8>
+    let size: Int
+    var pos = 0
+
+    init(_ id: UInt32, _ payload: Data) throws {
+        var n = 0
+        guard let ptr = payload.withUnsafeBytes({ buf in
+            ric_objects_parse(id, buf.baseAddress, buf.count, &n)
+        }) else { throw SqsParseError.invalidPayload }
+        bytes = ptr
+        size = n
+    }
+    deinit { ric_objects_free(bytes, size) }
+
+    func take(_ n: Int) -> UnsafeBufferPointer<UInt8> {
+        precondition(n <= size - pos)
+        defer { pos += n }
+        return UnsafeBufferPointer(start: bytes.advanced(by: pos), count: n)
+    }
+    func count() -> Int {
+        let v = take(4)
+        return Int(v[0]) | Int(v[1]) << 8 | Int(v[2]) << 16 | Int(v[3]) << 24
+    }
+    func text() -> String { String(decoding: take(count()), as: UTF8.self) }
+    func blob() -> Data { Data(take(count())) }
+    func opt<T>(_ read: () -> T) -> T? { count() == 0 ? nil : read() }
+    func array<T>(_ read: () -> T) -> [T] { (0..<count()).map { _ in read() } }
+    func dict<T>(_ read: () -> T) -> [String:T] {
+        var result: [String:T] = [:]
+        for _ in 0..<count() {
+            let key = text()
+            result[key] = read()
+        }
+        return result
+    }
+}
+RECORDS_HERE

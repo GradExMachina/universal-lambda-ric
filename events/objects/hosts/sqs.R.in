@@ -1,0 +1,36 @@
+dyn.load("dist/objects/objects_r.so")
+
+.reader <- function(id, payload) {
+    data <- .Call("ric_objects_parse_r", id, payload)
+    pos <- 1
+    take <- function(n) {
+        force(n)
+        v <- data[seq.int(from=pos, length.out=n)]
+        pos <<- pos + n
+        v
+    }
+    count <- function() sum(as.numeric(take(4)) * 256^(0:3))
+    blob <- function() take(count())
+    text <- function() {
+        bytes <- blob()
+        if (any(bytes == as.raw(0))) stop("R strings cannot store embedded NUL")
+        s <- rawToChar(bytes)
+        Encoding(s) <- "UTF-8"
+        s
+    }
+    opt <- function(f) if (count()) f() else NULL
+    array <- function(f) lapply(seq_len(count()), function(i) f())
+    dict <- function(f) {
+        n <- count()
+        keys <- character(n)
+        values <- vector("list", n)
+        for (i in seq_len(n)) {
+            keys[i] <- text()
+            values[[i]] <- f()
+        }
+        names(values) <- keys
+        values
+    }
+    list(blob=blob, text=text, opt=opt, array=array, dict=dict)
+}
+RECORDS_HERE

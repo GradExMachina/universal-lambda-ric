@@ -231,6 +231,8 @@ The [catalog](events/models.txt) includes every public struct, enum and type ali
 
 All bindings can use the same Rust deserializers. Rust apps decode directly to the chosen type. Other hosts can validate raw bytes through the [optional library](events/README.md), and TypeScript and Python can generate field hints. A separate local durable model covers the simulator envelope.
 
+**Try [native SQS objects](events/objects/README.md)** for five models across all 14 hosts. `SqsEvent.parse(bytes)` in Node and Python returns typed messages and decoded binary attributes after one Rust JSON decode. The guide includes other host APIs, sample code, and timings for small and large inputs. Existing handlers keep their current event shape.
+
 This layer uses `std` and is disabled by default. The shared core and the [generic JSON visitor](json/README.md) retain their `no_std` builds. The visitor uses `serde_json` 1.0.154 with `alloc` and `float_roundtrip`. There is no `simd-json` backend. The earlier cross-runtime results exclude service-model validation. A separate [Node.js measurement](results/node-events/README.md) compares loading the catalog and calling its validators.
 
 ## Run a comparison

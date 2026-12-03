@@ -1,0 +1,64 @@
+#pragma once
+#include "ric_objects.h"
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <unordered_map>
+#include <vector>
+
+namespace sqs {
+namespace detail {
+class Reader {
+    size_t size = 0, pos = 0;
+    uint8_t* data;
+    const uint8_t* take(size_t n) {
+        if (n > size-pos) throw std::runtime_error("invalid projection");
+        const auto* p = data + pos;
+        pos += n;
+        return p;
+    }
+    uint32_t count() {
+        auto p = take(4);
+        return p[0] | p[1]<<8 | p[2]<<16 | uint32_t(p[3])<<24;
+    }
+public:
+    Reader(uint32_t model, std::string_view input)
+        : data(ric_objects_parse(model, input.data(), input.size(), &size)) {
+        if (!data) throw std::invalid_argument("invalid event payload");
+    }
+    Reader(const Reader&) = delete;
+    Reader& operator=(const Reader&) = delete;
+    ~Reader() { ric_objects_free(data, size); }
+    std::string text() {
+        auto n = count();
+        return {reinterpret_cast<const char*>(take(n)), n};
+    }
+    std::vector<uint8_t> blob() {
+        auto n = count();
+        auto p = take(n);
+        return {p, p+n};
+    }
+    template<class F> auto opt(F f) -> std::optional<decltype(f())> {
+        if (count()) return f();
+        return std::nullopt;
+    }
+    template<class F> auto array(F f) {
+        std::vector<decltype(f())> values;
+        auto n = count();
+        values.reserve(n);
+        for (; n; --n) values.push_back(f());
+        return values;
+    }
+    template<class F> auto dict(F f) {
+        std::unordered_map<std::string, decltype(f())> values;
+        for (auto n = count(); n; --n) {
+            auto k = text();
+            values.emplace(std::move(k), f());
+        }
+        return values;
+    }
+};
+}
+RECORDS_HERE
+}

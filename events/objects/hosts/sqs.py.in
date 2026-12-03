@@ -1,0 +1,56 @@
+from __future__ import annotations
+from ctypes import CDLL, POINTER, byref, c_size_t, c_uint32, c_void_p, c_char_p, c_ubyte
+from dataclasses import dataclass
+from pathlib import Path
+from struct import Struct
+from weakref import finalize
+
+_lib = CDLL(str(Path(__file__).with_name("libric_objects.so")))
+_parse = _lib.ric_objects_parse
+_parse.argtypes = [c_uint32, c_char_p, c_size_t, POINTER(c_size_t)]
+_parse.restype = c_void_p
+_lib.ric_objects_free.argtypes = [c_void_p, c_size_t]
+_lib.ric_objects_free.restype = None
+_count = Struct("<I").unpack_from
+
+def _decode(model, payload, read):
+    if type(payload) is not bytes:
+        raise TypeError("expected payload bytes")
+    size = c_size_t()
+    ptr = _parse(model, payload, len(payload), byref(size))
+    if not ptr:
+        raise ValueError("invalid event payload")
+    try:
+        # Keep the allocation live as long as *any* view holds the backing
+        # array, including a view retained in a traceback. Fields own copies.
+        data = (c_ubyte * size.value).from_address(ptr)
+        free = finalize(data, _lib.ric_objects_free, ptr, size.value)
+    except Exception:
+        _lib.ric_objects_free(ptr, size)
+        raise
+    free.atexit = False
+    return read(_Reader(memoryview(data)))
+
+class _Reader:
+    def __init__(self, data):
+        self.data = data
+        self.pos = 0
+
+    def count(self):
+        n = _count(self.data, self.pos)[0]
+        self.pos += 4
+        return n
+
+    def take(self):
+        n = self.count()
+        i = self.pos
+        self.pos += n
+        return self.data[i:self.pos]
+
+    def blob(self):
+        return bytes(self.take())
+
+    def text(self):
+        return str(self.take(), "utf-8")
+
+RECORDS_HERE

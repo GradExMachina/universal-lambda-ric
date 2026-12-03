@@ -5,6 +5,14 @@ pub use aws_lambda_events::event::*;
 pub use fadews_json::{Context, LambdaEvent};
 use serde::de::DeserializeOwned;
 
+/// Opt-in payload-only constructor for upstream records and application types.
+pub trait Parse: DeserializeOwned {
+    fn parse(payload: &[u8]) -> serde_json::Result<Self> {
+        serde_json::from_slice(payload)
+    }
+}
+impl<T: DeserializeOwned> Parse for T {}
+
 /// Parse directly into the selected upstream record and the shared context.
 /// The Runtime API supplies the payload and context separately.
 pub fn decode<T: DeserializeOwned>(
@@ -12,7 +20,7 @@ pub fn decode<T: DeserializeOwned>(
     context: Context,
 ) -> serde_json::Result<LambdaEvent<T>> {
     Ok(LambdaEvent {
-        payload: serde_json::from_slice(payload)?,
+        payload: T::parse(payload)?,
         context,
     })
 }

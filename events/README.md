@@ -25,6 +25,10 @@ assert_eq!(event.payload.records[0].body.as_deref(), Some("hello"));
 
 Typed decoding reads the payload once. Use [SqsEventObj<T>](tests/typed.rs) to decode a nested JSON body into an application record. Rust values follow the upstream defaults, transformations and rules for unknown fields.
 
+## Native SQS objects
+
+[Generate typed records with a payload-only parser](objects/README.md) for all 14 hosts. This separate experiment covers five SQS types, including nested messages and attributes. It reads JSON once and applies the upstream defaults. Unknown fields are discarded. The full catalog and wire-preserving helpers below remain available.
+
 ## Other hosts
 
 Build from the repository root with recent stable Rust. To add Node or Python, also install the build prerequisites for [the JSON addons](../json/README.md). Set `NODE_INCLUDE` to the directory containing `node_api.h` if it is outside `/usr/include/node`.

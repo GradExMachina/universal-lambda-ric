@@ -1,0 +1,48 @@
+#nullable enable
+using System;
+using System.Collections.Generic;
+using System.Text;
+using System.Buffers.Binary;
+using System.Runtime.InteropServices;
+
+namespace Sqs {
+internal sealed class Reader {
+    [DllImport("ric_objects", EntryPoint="ric_objects_parse")]
+    static extern IntPtr Project(uint id, byte[] input, nuint len, out nuint size);
+    [DllImport("ric_objects")]
+    static extern void ric_objects_free(IntPtr ptr, nuint size);
+
+    readonly byte[] data;
+    int pos;
+
+    public Reader(uint id, byte[] payload) {
+        var ptr = Project(id, payload, (nuint)payload.Length, out var size);
+        if (ptr == IntPtr.Zero) throw new FormatException("invalid event payload");
+        try {
+            data = new byte[checked((int)size)];
+            Marshal.Copy(ptr, data, 0, data.Length);
+        } finally { ric_objects_free(ptr, size); }
+    }
+    ReadOnlySpan<byte> Take(int size) {
+        var s = data.AsSpan(pos, size);
+        pos += size;
+        return s;
+    }
+    int Count() => checked((int)BinaryPrimitives.ReadUInt32LittleEndian(Take(4)));
+    public string text() => Encoding.UTF8.GetString(Take(Count()));
+    public byte[] blob() => Take(Count()).ToArray();
+    public T? opt<T>(Func<T> read) where T : class => Count() == 0 ? null : read();
+    public List<T> array<T>(Func<T> read) {
+        int n = Count();
+        var values = new List<T>(n);
+        for (; n > 0; --n) values.Add(read());
+        return values;
+    }
+    public Dictionary<string,T> dict<T>(Func<T> read) {
+        var values = new Dictionary<string,T>();
+        for (int n = Count(); n > 0; --n) values.Add(text(), read());
+        return values;
+    }
+}
+RECORDS_HERE
+}

@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
+#ifndef RIC_OBJECTS_H
+#define RIC_OBJECTS_H
+#include <stddef.h>
+#include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+// Internal to the generated bindings. Payload is borrowed for this call.
+// Null indicates failure. On success free the exact result pair once.
+uint8_t *ric_objects_parse(uint32_t model, const void *payload, size_t len, size_t *size);
+void ric_objects_free(uint8_t *data, size_t size);
+#ifdef __cplusplus
+}
+#endif
+#endif

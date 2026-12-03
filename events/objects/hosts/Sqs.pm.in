@@ -1,0 +1,45 @@
+package Sqs;
+use strict;
+use warnings;
+use FFI::Platypus 2.00;
+use FFI::Platypus::Buffer qw(scalar_to_buffer buffer_to_scalar);
+use File::Basename qw(dirname);
+use Encode qw(decode);
+
+my $ffi = FFI::Platypus->new(api => 2);
+$ffi->lib(dirname(__FILE__) . "/libric_objects.so");
+$ffi->attach(ric_objects_parse => ['uint32','opaque','size_t','size_t*'] => 'opaque');
+$ffi->attach(ric_objects_free => ['opaque','size_t'] => 'void');
+
+sub reader {
+    my ($id,$data) = @_;
+    my $size = 0;
+    my $p = ric_objects_parse($id, scalar_to_buffer($data), \$size)
+        or die "invalid event payload\n";
+    my $buf = eval { buffer_to_scalar($p, $size) };
+    ric_objects_free($p, $size);
+    die "could not copy fields\n" unless defined $buf;
+    return bless [$buf, 0], __PACKAGE__;
+}
+sub take {
+    my ($r,$n) = @_;
+    my $bytes = substr($r->[0], $r->[1], $n);
+    $r->[1] += $n;
+    return $bytes;
+}
+sub count { unpack("V", $_[0]->take(4)) }
+sub blob { $_[0]->take($_[0]->count) }
+sub text { decode('UTF-8', $_[0]->blob) }
+sub opt { $_[0]->count ? $_[1]->() : undef }
+sub array { [map { $_[1]->() } 1..$_[0]->count] }
+sub dict {
+    my ($r, $read) = @_;
+    my %values;
+    for (1..$r->count) {
+        my $key = $r->text;
+        $values{$key} = $read->();
+    }
+    return \%values;
+}
+RECORDS_HERE
+1;

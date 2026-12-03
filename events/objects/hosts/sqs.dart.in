@@ -1,0 +1,58 @@
+import 'dart:convert';
+import 'dart:ffi';
+import 'dart:typed_data';
+import 'package:ffi/ffi.dart';
+
+final _lib = DynamicLibrary.open('libric_objects.so');
+final _project = _lib.lookupFunction<
+    Pointer<Uint8> Function(Uint32, Pointer<Uint8>, UintPtr, Pointer<UintPtr>),
+    Pointer<Uint8> Function(int, Pointer<Uint8>, int, Pointer<UintPtr>)>('ric_objects_parse');
+final _free = _lib.lookupFunction<
+    Void Function(Pointer<Uint8>, UintPtr),
+    void Function(Pointer<Uint8>, int)>('ric_objects_free');
+
+T _decode<T>(int id, Uint8List payload, T Function(_Reader) read) {
+  final mem = calloc<Uint8>(sizeOf<UintPtr>() + payload.length);
+  try {
+    final n = mem.cast<UintPtr>();
+    final input = mem.elementAt(sizeOf<UintPtr>());
+    input.asTypedList(payload.length).setAll(0, payload);
+    final ptr = _project(id, input, payload.length, n);
+    if (ptr == nullptr) throw FormatException('invalid event payload');
+    try {
+      return read(_Reader(ptr.asTypedList(n.value)));
+    } finally { _free(ptr, n.value); }
+  } finally { calloc.free(mem); }
+}
+
+class _Reader {
+  final Uint8List data;
+  int pos = 0;
+  _Reader(this.data);
+  int count() {
+    final n = ByteData.sublistView(data, pos, pos + 4).getUint32(0, Endian.little);
+    pos += 4;
+    return n;
+  }
+  Uint8List blob() {
+    final n = count();
+    return data.sublist(pos, pos += n);
+  }
+  String text() {
+    final b = blob();
+    // utf8.decode removes a leading BOM, which here is part of the string.
+    final bom = b.length >= 3 && b[0] == 239 && b[1] == 187 && b[2] == 191;
+    return (bom ? '\uFEFF' : '') + utf8.decode(b);
+  }
+  T? opt<T>(T Function() f) => count() == 0 ? null : f();
+  List<T> array<T>(T Function() f) => List.generate(count(), (_) => f());
+  Map<String,T> dict<T>(T Function() f) {
+    final v = <String,T>{};
+    for (int n = count(); n > 0; --n) {
+      final k = text();
+      v[k] = f();
+    }
+    return v;
+  }
+}
+RECORDS_HERE

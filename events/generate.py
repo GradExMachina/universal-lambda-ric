@@ -168,7 +168,7 @@ def references(data):
             yield from references(v)
 
 
-def main():
+def describe():
     wire = subprocess.check_output(
         [
             "cargo",
@@ -184,7 +184,11 @@ def main():
             str(source() / "event/mod.rs"),
         ]
     )
-    data = dict(json.loads(row) for row in wire.splitlines())
+    return dict(json.loads(row) for row in wire.splitlines())
+
+
+def main():
+    data = describe()
     models = set((ROOT / "models.txt").read_text().splitlines()) | {
         "durable::Invocation"
     }

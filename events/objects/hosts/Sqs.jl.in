@@ -1,0 +1,21 @@
+module Sqs
+const lib = joinpath(@__DIR__, "libric_objects.so")
+function reader(id, bytes)
+    n = Ref{Csize_t}()
+    ptr = ccall((:ric_objects_parse, lib), Ptr{UInt8},
+                (UInt32, Ptr{UInt8}, Csize_t, Ref{Csize_t}), id, bytes, sizeof(bytes), n)
+    ptr == C_NULL && throw(ArgumentError("invalid event payload"))
+    try
+        return IOBuffer(copy(unsafe_wrap(Vector{UInt8}, ptr, Int(n[]))))
+    finally
+        ccall((:ric_objects_free, lib), Cvoid, (Ptr{UInt8}, Csize_t), ptr, n[])
+    end
+end
+size32(r) = Int(ltoh(read(r, UInt32)))
+blob(r) = read(r, size32(r))
+text(r) = String(blob(r))
+opt(r, f) = size32(r) == 0 ? nothing : f()
+array(r, f) = [f() for _ in 1:size32(r)]
+dict(r, f) = Dict(text(r) => f() for _ in 1:size32(r))
+RECORDS_HERE
+end

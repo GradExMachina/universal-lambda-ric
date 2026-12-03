@@ -1,0 +1,53 @@
+package sqs
+
+// #cgo LDFLAGS: -L${SRCDIR} -lric_objects
+// #include "ric_objects.h"
+import "C"
+
+import (
+    "encoding/binary"
+    "errors"
+    "unsafe"
+)
+
+type reader struct { b []byte }
+
+func decode[T any](id C.uint32_t, payload []byte, read func(*reader) T) (T, error) {
+    var size C.size_t
+    ptr := C.ric_objects_parse(id, unsafe.Pointer(unsafe.SliceData(payload)), C.size_t(len(payload)), &size)
+    if ptr == nil {
+        var zero T
+        return zero, errors.New("invalid event payload")
+    }
+    defer C.ric_objects_free(ptr, size)
+    return read(&reader{unsafe.Slice((*byte)(unsafe.Pointer(ptr)), int(size))}), nil
+}
+
+func (r *reader) take(n int) []byte {
+    data := r.b[:n]
+    r.b = r.b[n:]
+    return data
+}
+func (r *reader) count() int { return int(binary.LittleEndian.Uint32(r.take(4))) }
+func (r *reader) text() string { return string(r.take(r.count())) }
+func (r *reader) blob() []byte { return append([]byte{}, r.take(r.count())...) }
+func opt[T any](r *reader, read func() T) *T {
+    if r.count() == 0 { return nil }
+    v := read()
+    return &v
+}
+func array[T any](r *reader, read func() T) []T {
+    v := make([]T, r.count())
+    for i := range v { v[i] = read() }
+    return v
+}
+func dict[T any](r *reader, read func() T) map[string]T {
+    n := r.count()
+    v := make(map[string]T, n)
+    for ; n>0; n-- {
+        k := r.text()
+        v[k] = read()
+    }
+    return v
+}
+RECORDS_HERE

@@ -1,0 +1,54 @@
+require "fiddle/import"
+
+module Sqs
+  extend Fiddle::Importer
+  dlload File.join(__dir__, "libric_objects.so")
+  extern "void *ric_objects_parse(unsigned int, const void *, size_t, size_t *)"
+  extern "void ric_objects_free(void *, size_t)"
+
+  class Reader
+    def initialize(id, payload)
+      size = [0].pack("J")
+      ptr = Sqs.ric_objects_parse(id, payload, payload.bytesize, size)
+      raise ArgumentError, "invalid event payload" if ptr.null?
+      begin
+        @data = ptr.to_s(size.unpack1("J"))
+      ensure
+        Sqs.ric_objects_free(ptr, size.unpack1("J"))
+      end
+      @pos = 0
+    end
+
+    def count
+      n = @data.unpack1("V", offset: @pos)
+      @pos += 4
+      n
+    end
+
+    def blob
+      n = count
+      v = @data.byteslice(@pos, n)
+      @pos += n
+      v
+    end
+
+    def text
+      blob.force_encoding("UTF-8")
+    end
+
+    def opt
+      yield unless count.zero?
+    end
+
+    def array
+      Array.new(count) { yield }
+    end
+
+    def dict
+      result = {}
+      count.times { result[text] = yield }
+      result
+    end
+  end
+RECORDS_HERE
+end

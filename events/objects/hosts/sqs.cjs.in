@@ -1,0 +1,32 @@
+const project = require("./objects.node").ric_objects_parse;
+class Reader {
+  constructor(model, payload) {
+    if (!Buffer.isBuffer(payload)) throw new TypeError("expected payload Buffer");
+    this.data = project(model, payload);
+    this.pos = 0;
+  }
+  count() {
+    const n = this.data.readUInt32LE(this.pos);
+    this.pos += 4;
+    return n;
+  }
+  text() {
+    const n = this.count();
+    return this.data.toString("utf8", this.pos, this.pos += n);
+  }
+  blob() {
+    const n = this.count();
+    return Buffer.from(this.data.subarray(this.pos, this.pos += n));
+  }
+  array(read) {
+    const values = new Array(this.count());
+    for (let i = 0; i < values.length; ++i) values[i] = read();
+    return values;
+  }
+  dict(read) {
+    const values = new Map();
+    for (let n = this.count(); n; --n) values.set(this.text(), read());
+    return values;
+  }
+}
+RECORDS_HERE

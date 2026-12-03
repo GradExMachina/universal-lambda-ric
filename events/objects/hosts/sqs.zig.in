@@ -1,0 +1,54 @@
+const std = @import("std");
+const Allocator = std.mem.Allocator;
+extern fn ric_objects_parse(id: u32, payload: [*]const u8, len: usize, size: *usize) ?[*]u8;
+extern fn ric_objects_free(data: [*]u8, size: usize) void;
+
+fn decode(comptime T: type, id: u32, allocator: Allocator, payload: []const u8) !std.json.Parsed(T) {
+    var size: usize = 0;
+    const ptr = ric_objects_parse(id, payload.ptr, payload.len, &size) orelse return error.InvalidPayload;
+    defer ric_objects_free(ptr, size);
+    const arena = try allocator.create(std.heap.ArenaAllocator);
+    errdefer allocator.destroy(arena);
+    arena.* = std.heap.ArenaAllocator.init(allocator);
+    errdefer arena.deinit();
+    var r = Reader{ .a = arena.allocator(), .data = ptr[0..size] };
+    return .{ .arena = arena, .value = try T.read(&r) };
+}
+
+const Reader = struct {
+    a: Allocator,
+    data: []const u8,
+
+    fn count(r: *Reader) usize {
+        const n = std.mem.readInt(u32, r.data[0..4], .little);
+        r.data = r.data[4..];
+        return n;
+    }
+    fn value(r: *Reader, comptime T: type) !T {
+        if (T == []const u8) {
+            const n = r.count();
+            const s = try r.a.dupe(u8, r.data[0..n]);
+            r.data = r.data[n..];
+            return s;
+        }
+        return T.read(r);
+    }
+    fn opt(r: *Reader, comptime T: type) !?T {
+        if (r.count() == 0) return null;
+        return try r.value(T);
+    }
+    fn array(r: *Reader, comptime T: type) ![]T {
+        const items = try r.a.alloc(T, r.count());
+        for (items) |*item| item.* = try r.value(T);
+        return items;
+    }
+    fn dict(r: *Reader, comptime T: type) !std.StringHashMapUnmanaged(T) {
+        var result = std.StringHashMapUnmanaged(T){};
+        for (0..r.count()) |_| {
+            const key = try r.value([]const u8);
+            try result.put(r.a, key, try r.value(T));
+        }
+        return result;
+    }
+};
+RECORDS_HERE

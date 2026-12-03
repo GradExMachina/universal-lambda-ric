@@ -61,6 +61,7 @@ fn describe(d: &syn::DeriveInput) -> Value {
                     .deserialize_with()
                     .map(|f| f.to_token_stream().to_string().replace(' ', ""));
                 out.push(json!({
+                    "field": f.original.ident.as_ref().unwrap().to_string(),
                     "names": names, "type": ty, "custom": custom,
                     "optional": !f.attrs.default().is_none() || !cont.attrs.default().is_none(),
                     "flatten": f.attrs.flatten(),

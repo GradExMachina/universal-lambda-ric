@@ -169,3 +169,30 @@ test-event-models: event-models
 	$(TSC) --noEmit --strict --module node16 --types node $(if $(TYPE_ROOTS),--typeRoots $(TYPE_ROOTS)) events/tests/model.cts
 	MYPYPATH=dist/events $(MYPY) --cache-dir dist/mypy --python-version 3.12 dist/events/aws_events.pyi events/tests/types_python.py
 	PYTHONPATH=events:$(PYTHONPATH) $(PYTHON) events/tests/schema.py
+
+.PHONY: event-objects event-objects-node event-objects-r test-event-objects
+event-objects: | dist
+	$(PYTHON) events/native.py
+	$(CARGO) build --release $(EVENTS_CARGO) -p ric-objects
+	cp target/events/release/libric_objects.so dist/objects/libric_objects.so.tmp
+	mv dist/objects/libric_objects.so.tmp dist/objects/libric_objects.so
+
+event-objects-node: event-objects
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared -Idist/objects -I$(NODE_INCLUDE) events/objects/hosts/node.c -Ldist/objects -lric_objects -Wl,-rpath,'$$ORIGIN' -o dist/objects/objects.node
+
+event-objects-r: event-objects
+	$(CC) -std=c11 -O2 -Wall -Wextra -Werror -fPIC -shared -Idist/objects $(R_CPPFLAGS) events/objects/hosts/r.c -Ldist/objects -lric_objects -Wl,-rpath,'$$ORIGIN' -o dist/objects/objects_r.so
+
+test-event-objects: event-objects-node event-objects-r
+	$(CARGO) test $(EVENTS_CARGO) --test typed
+	$(CARGO) test $(EVENTS_CARGO) -p ric-objects
+	NODE=$(NODE) PYTHON=$(PYTHON) DART=$(DART) DOTNET=$(DOTNET) bash events/objects/tests/run.sh
+
+.PHONY: bench-event-objects
+bench-event-objects: event-objects-node events-node
+	NODE=$(NODE) PYTHONPATH=dist/objects:events/hosts $(PYTHON) events/objects/tests/compare.py
+
+.PHONY: test-event-object-types
+test-event-object-types: event-objects
+	$(TSC) --noEmit --strict --module node16 --types node $(if $(TYPE_ROOTS),--typeRoots $(TYPE_ROOTS)) events/objects/tests/types.cts
+	MYPYPATH=dist/objects $(MYPY) --cache-dir dist/mypy --python-version 3.12 dist/objects/sqs.py events/objects/tests/types_python.py
