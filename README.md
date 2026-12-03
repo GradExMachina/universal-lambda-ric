@@ -8,6 +8,44 @@ Keep your AWS Lambda handler and choose a [Linux container recipe](docker/README
 
 ## Local benchmarks
 
+### Large durable events
+
+All **14 runtimes** replayed nine simulated events on Linux ARM64 loopback, outside Docker. The last event carried **5.5 MiB of step results**. Each client decoded the payload and returned a checked integer. Timing excludes the durable SDK and application handler.
+
+The table compares each existing client with this repo’s implementation. Time is the median for all nine events. Peak memory covers the **whole client process**. A dash means no matching baseline was measured.
+
+| Runtime | Existing time (ms) | This repo (ms) | Existing peak (MiB) | This repo (MiB) |
+|---|---:|---:|---:|---:|
+| .NET | 188.47 | 119.73 | 179.95 | 123.53 |
+| C++ | 218.09 | 208.03 | 35.40 | 16.00 |
+| Dart | 268.85 | 233.34 | 161.30 | 190.90 |
+| Go | 320.04 | 285.76 | 58.55 | 39.71 |
+| Julia | — | 192.98 | — | 299.76 |
+| Node.js | 107.86 | 51.79 | 185.78 | 155.05 |
+| Perl (community) | 442.89 | 57.36 | 27.85 | 29.68 |
+| PowerShell | 207.08 | 154.90 | 286.72 | 304.21 |
+| Python | 68.20 | 46.95 | 43.23 | 31.26 |
+| R (community) | 2,010.99 | 183.16 | 165.93 | 140.47 |
+| Ruby | 118.31 | 100.56 | 91.25 | 87.39 |
+| Rust | 18.82 | 17.59 | 17.90 | 13.89 |
+| Swift | 94.97 | 91.52 | 73.75 | 36.68 |
+| Zig (standalone) | — | 135.17 | — | 16.29 |
+
+Peak memory rose for Dart, Perl and PowerShell. Swift’s time changed little. The clients do different work, especially R’s event classification, so these results cannot isolate transport costs or predict performance on Lambda.
+
+[All medians, p95s and first-sequence memory](results/compare/summary.csv) · [Raw samples](results/compare/samples.jsonl) · [Methods and limitations](benchmarks/compare/README.md)
+
+<details>
+<summary>Replay method, client versions and direct JSON decoding</summary>
+
+The final event contains 32 step results and totals 5,777,639 bytes with JSON and metadata. All nine events together total 26,002,281 bytes. Each client ran in six fresh processes for seven sequences each. We timed 30 warm sequences, summing the nine request-to-response intervals and excluding gaps between invocations. Memory is the median peak resident size through all seven sequences.
+
+Two additional paths decode straight into host objects using a Serde visitor. On these same inputs, Node.js took **30.40 ms** and peaked at **116.55 MiB**, and Python took **19.19 ms** and peaked at **25.16 MiB**. A separate [small-object benchmark](json/README.md#local-measurements) found the Node visitor considerably slower than JSON.parse on an array of 10,000 objects.
+
+The Node.js RIC 4.0.3 and Python RIC 4.2.3 native baselines both bundled **libcurl 7.83.1**. The standalone AWS Labs C++ baseline used system libcurl 8.18.0. Several implementation details differ between paths, so the results do not identify a cause.
+
+</details>
+
 ### Node.js 24 in Docker
 
 Compared with the stock AWS image, median warm replay time on Linux ARM64 fell **48%** with the Rust client and **69%** with direct JSON decoding. All three images ran the same handler and built the usual AWS context. The last of the nine durable events carried **5.5 MiB of step results**.
@@ -23,44 +61,6 @@ These are medians from 12 fresh containers per mode. Memory covers the whole han
 ### Including the durable SDK and handler
 
 The gains were smaller in a [separate local workflow](benchmarks/README.md) with inline state, SDK checkpointing and the handler. With host JSON decoding, median active time across nine invocations fell from **1,008.5 to 977.3 ms** for Node.js and **1,137.8 to 1,092.2 ms** for Python.
-
-### Large durable events
-
-The following replay tests measure client loops outside Docker. They exclude the SDK and application handler. Process memory rose for Dart, Perl and PowerShell, and Swift's timing changed little.
-
-<details>
-<summary>Time and peak memory across 14 runtimes</summary>
-
-A local SDK simulator produced nine successive invocation envelopes. The last contains **5.5 MiB of step results** across 32 steps. With JSON and metadata it is 5,777,639 bytes. All nine envelopes together total 26,002,281 bytes. Each client decodes the event and returns a checked integer.
-
-The table shows existing client → shared transport on Linux ARM64 loopback. Time is the median sum of nine request-to-response intervals over 30 warm sequences. Memory is the median peak resident size of the **whole client process** through seven sequences. Timing excludes the gaps between invocations.
-
-| Host | Nine events, ms | Peak process memory, MiB |
-|---|---:|---:|
-| .NET | 188.47 → 119.73 | 179.95 → 123.53 |
-| C++ | 218.09 → 208.03 | 35.40 → 16.00 |
-| Dart | 268.85 → 233.34 | 161.30 → 190.90 |
-| Go | 320.04 → 285.76 | 58.55 → 39.71 |
-| Node.js | 107.86 → 51.79 | 185.78 → 155.05 |
-| Perl (community) | 442.89 → 57.36 | 27.85 → 29.68 |
-| PowerShell | 207.08 → 154.90 | 286.72 → 304.21 |
-| Python | 68.20 → 46.95 | 43.23 → 31.26 |
-| R (community) | 2,010.99 → 183.16 | 165.93 → 140.47 |
-| Ruby | 118.31 → 100.56 | 91.25 → 87.39 |
-| Rust | 18.82 → 17.59 | 17.90 → 13.89 |
-| Swift | 94.97 → 91.52 | 73.75 → 36.68 |
-
-The existing clients vary in how much work their loops do, especially R's event classification. These numbers cannot isolate the cost of the transport, rank languages or predict performance on Lambda.
-
-Two additional paths decode straight into host objects using a Serde visitor. On these same inputs, Node.js took **30.40 ms** and peaked at **116.55 MiB**, and Python took **19.19 ms** and peaked at **25.16 MiB**. A separate [small-object benchmark](json/README.md#local-measurements) found the Node visitor considerably slower than JSON.parse on an array of 10,000 objects.
-
-Julia took **192.98 ms** and peaked at **299.76 MiB**. Standalone Zig took **135.17 ms** and peaked at **16.29 MiB**. Neither has a matched existing client in this experiment.
-
-[All medians, p95s and first-sequence memory](results/compare/summary.csv) · [Raw samples](results/compare/samples.jsonl) · [Methods and limitations](benchmarks/compare/README.md)
-
-The Node.js RIC 4.0.3 and Python RIC 4.2.3 native baselines both bundled **libcurl 7.83.1**. The standalone AWS Labs C++ baseline used system libcurl 8.18.0. Several implementation details differ between paths, so the results do not identify a cause.
-
-</details>
 
 <details>
 <summary>Node.js 26 addon replay with and without payload validation</summary>
