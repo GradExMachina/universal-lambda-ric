@@ -7,7 +7,7 @@ from statistics import median
 import math
 import sys
 
-from .node_events import PATHS, ROUNDS
+from .node_events import NATIVE_PATHS, PATHS, ROUNDS
 
 
 def report(rows, out):
@@ -30,8 +30,9 @@ def report(rows, out):
             "last_peak_mib",
         ]
     )
+    variants = NATIVE_PATHS if any(path == "upstream" for _, path in groups) else PATHS
     for model in ["durable::Invocation", "sqs::SqsEvent"]:
-        for path in PATHS:
+        for path in variants:
             group = groups.pop((model, path))
             assert sorted(r["round"] for r in group) == list(range(ROUNDS))
             for r in group:

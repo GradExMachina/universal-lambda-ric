@@ -33,3 +33,30 @@ mkdir -p dist/node-events
 CLIENT_CPUS=4-7 taskset -c 8 python3 -m benchmarks.compare.node_events > dist/node-events/samples.jsonl
 python3 -m benchmarks.compare.report_node_events dist/node-events/samples.jsonl
 ```
+
+## Comparison with the original C++ addon
+
+A separate run included a clean build of [Node.js RIC 4.0.3](https://github.com/aws/aws-lambda-nodejs-runtime-interface-client/tree/e0ce832beceb697d2aba7a3783bb596c48154208), with bundled libcurl 7.83.1. All six paths below ran on the same fixtures, platform and schedule described above. Only the last two construct the normalized context. The existing addon and the Rust legacy path both call `next()`, parse the returned string with V8 and post the same checked value with `done()`.
+
+[Summary including p95](native.csv) · [Raw process samples](native.jsonl)
+
+| Path | Nine durable events, ms | Final event, ms | Durable peak, MiB | One SQS event, µs |
+|---|---:|---:|---:|---:|
+| Original C++ addon + JSON.parse | 115.72 | 24.08 | 204.01 | 218.1 |
+| Rust addon + JSON.parse, same interface | 55.00 | 9.48 | 163.98 | 124.5 |
+| Rust Buffer + UTF-8 conversion + JSON.parse | 50.39 | 10.80 | 183.30 | 138.2 |
+| Rust fused receive and decode | 27.29 | 5.78 | 116.83 | 127.3 |
+| Rust parse payload and context | 29.63 | 6.23 | 141.39 | 157.6 |
+| Rust parse payload and context with model validation | 40.77 | 8.60 | 147.19 | 213.4 |
+
+Holding the V8 parser and native interface constant, switching addons reduced median durable replay time by 52.5%. The model-aware helper took 64.8% less time and used 27.8% less peak process memory than the original path on this replay. For the small SQS case the two medians were close. These comparisons cover the native addon and parsing in a local probe. They exclude the full Node RIC bootstrap.
+
+To reproduce, build the original addon with the [comparison script](../../benchmarks/reproduce.sh) or set `CPP_NODE_CLIENT` to an existing C++ build. Use a separate output directory to preserve earlier runs.
+
+```sh
+OUT=dist/node-pilot ./benchmarks/reproduce.sh --pilot --only Node
+make events-node
+mkdir -p dist/node-native
+CLIENT_CPUS=4-7 taskset -c 8 python3 -m benchmarks.compare.node_events --native > dist/node-native/samples.jsonl
+python3 -m benchmarks.compare.report_node_events dist/node-native/samples.jsonl
+```

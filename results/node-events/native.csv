@@ -1,0 +1,13 @@
+model,path,processes,warm_sequences,nine_ms,nine_p95_ms,final_event_ms,per_event_us,launch_ms,first_peak_mib,last_peak_mib
+durable::Invocation,upstream,24,120,115.720,127.362,24.079,11571.673,33.704,155.002,204.006
+durable::Invocation,legacy,24,120,55.002,73.610,9.477,5956.669,33.965,113.016,163.980
+durable::Invocation,buffer-v8,24,120,50.385,67.284,10.798,5606.419,33.910,123.824,183.301
+durable::Invocation,fused,24,120,27.291,52.271,5.776,3258.993,33.992,88.014,116.832
+durable::Invocation,plain,24,120,29.630,54.303,6.234,3352.108,33.949,101.121,141.387
+durable::Invocation,validated,24,120,40.774,64.991,8.602,4562.595,35.415,108.314,147.193
+sqs::SqsEvent,upstream,24,120,1.988,2.098,0.214,218.060,33.752,63.197,63.414
+sqs::SqsEvent,legacy,24,120,1.133,1.227,0.123,124.510,33.428,57.176,57.316
+sqs::SqsEvent,buffer-v8,24,120,1.263,1.319,0.136,138.172,34.184,56.828,57.000
+sqs::SqsEvent,fused,24,120,1.157,1.252,0.126,127.255,34.292,56.854,56.961
+sqs::SqsEvent,plain,24,120,1.441,1.486,0.156,157.552,33.999,56.850,57.049
+sqs::SqsEvent,validated,24,120,1.955,2.127,0.208,213.440,35.230,58.676,58.990
