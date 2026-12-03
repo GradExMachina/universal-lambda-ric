@@ -1,6 +1,8 @@
 # universal-lambda-ric
 
-An experimental [AWS Lambda Runtime API](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-api.html) client for Linux containers. Keep your handler and choose a [build recipe for your runtime](docker/README.md). Thirteen runtimes share a blocking Rust transport built with `no_std`, `alloc` and `libc`, without Tokio or libcurl. [Zig](experiments/zig/bootstrap.zig) has its own implementation.
+**12 language bindings, 1 Rust core, plus [standalone Zig](experiments/zig/bootstrap.zig).**
+
+Keep your AWS Lambda handler and choose a [Linux container recipe](docker/README.md). Rust apps use the `no_std` core directly, bringing the total to **14 runtimes**. The optional [event catalog](#service-event-models) is in sync with all **475 public event model types** in the pinned `aws_lambda_events` 1.2.1 release.
 
 [Docker setup](#keep-your-handler-in-a-lambda-container) · [Streaming](#streaming-responses) · [SnapStart](#snapstart-and-reseeding) · [Bindings](#bindings-and-probes) · [Reproduce the benchmarks](#run-a-comparison)
 
@@ -160,7 +162,7 @@ Each helper takes one callback per phase. Applications can compose multiple acti
 
 ## Bindings and probes
 
-Rust and Node call the crate directly. The other shared bindings use the [C ABI](include/fadews_ric.h). Each probe demonstrates buffered responses, streaming, errors and lifecycle hooks.
+The blocking [AWS Lambda Runtime API](https://docs.aws.amazon.com/lambda/latest/dg/runtimes-api.html) client uses `no_std`, `alloc` and `libc`, without Tokio or libcurl. Rust and Node call the crate directly. The other shared bindings use the [C ABI](include/fadews_ric.h). Each probe demonstrates buffered responses, streaming, errors and lifecycle hooks.
 
 <details>
 <summary>Build commands and example invocation loops for all 14 runtimes</summary>
@@ -225,7 +227,9 @@ Check for the property because JSON `null`, `false` and `0` are valid. If decodi
 
 ### Service event models
 
-The [optional service models](events/README.md) reuse the Rust deserializers from `aws_lambda_events` 1.2.1. The registry covers 475 public types in 43 modules, including nested records and responses. A separate local durable model covers the simulator envelope. Rust can decode directly to the chosen type. Other hosts can validate raw bytes through a separate library, and TypeScript and Python can generate field hints.
+The [catalog](events/models.txt) includes every public struct, enum and type alias under `aws_lambda_events::event` 1.2.1 with default features enabled. Its 43 modules include nested records and responses. Run `python3 events/catalog.py --check` to compare the catalog with that release. [Upgrading to a newer release](events/README.md#check-the-coverage) is a manual step.
+
+All bindings can use the same Rust deserializers. Rust apps decode directly to the chosen type. Other hosts can validate raw bytes through the [optional library](events/README.md), and TypeScript and Python can generate field hints. A separate local durable model covers the simulator envelope.
 
 This layer uses `std` and is disabled by default. The shared core and the [generic JSON visitor](json/README.md) retain their `no_std` builds. The visitor uses `serde_json` 1.0.154 with `alloc` and `float_roundtrip`. There is no `simd-json` backend. The earlier cross-runtime results exclude service-model validation. A separate [Node.js measurement](results/node-events/README.md) compares loading the catalog and calling its validators.
 
