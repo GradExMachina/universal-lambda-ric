@@ -103,9 +103,9 @@ class Server:
         raise TimeoutError("no poll or result")
 
 
-def trial(name, path, records, n):
+def trial(name, path, records, n, *, command=None):
     upstream = path == "upstream"
-    cmd = (UPSTREAM if upstream else SHARED)[name]
+    cmd = command or (UPSTREAM if upstream else SHARED)[name]
     env = dict(
         os.environ,
         PARSER="serde" if path == "serde" else "host",
@@ -183,13 +183,7 @@ def trial(name, path, records, n):
         return result
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "--pilot", action="store_true", help="Run one checked replay per configuration"
-    )
-    parser.add_argument("--only", nargs="+", choices=list(SHARED), default=list(SHARED))
-    args = parser.parse_args()
+def durable_records():
     records = fixtures(Path("results/all/fixtures"))
     extra = (
         b"Lambda-Runtime-Invoked-Function-Arn: arn:aws:lambda:us-east-1:123456789012:function:demo\r\n"
@@ -199,6 +193,17 @@ def main():
         (p.replace(b"Content-Length:", extra + b"Content-Length:", 1), v)
         for p, v in records
     ]
+    return records
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--pilot", action="store_true", help="Run one checked replay per configuration"
+    )
+    parser.add_argument("--only", nargs="+", choices=list(SHARED), default=list(SHARED))
+    args = parser.parse_args()
+    records = durable_records()
     rng = random.Random(44)
     for r in range(1 if args.pilot else 6):
         rng.shuffle(args.only)

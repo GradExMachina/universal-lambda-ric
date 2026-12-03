@@ -1,6 +1,6 @@
 # AWS service payloads
 
-The optional `universal-ric-events` crate uses [AWS's Rust event definitions](https://github.com/aws/aws-lambda-rust-runtime/tree/7f89224ce954a0ad3998cc095e80539c3d110ab9/lambda-events) and their Serde implementations. It is a separate Cargo workspace with `std`. The transport and generic JSON addons retain their `no_std` builds. None of the saved benchmarks enable this layer.
+The optional `universal-ric-events` crate uses [AWS's Rust event definitions](https://github.com/aws/aws-lambda-rust-runtime/tree/7f89224ce954a0ad3998cc095e80539c3d110ab9/lambda-events) and their Serde implementations. It is a separate Cargo workspace with `std`. The transport and generic JSON addons retain their `no_std` builds. The [Node.js event benchmark](../results/node-events/README.md) measures its overhead. The earlier cross-runtime benchmarks leave it disabled.
 
 ## Coverage
 

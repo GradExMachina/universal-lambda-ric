@@ -94,7 +94,7 @@ Node and CPython retain the existing RIC native entry points. Node's `receive()`
 
 The [optional service models](events/README.md) reuse the Rust deserializers from `aws_lambda_events` 1.2.1. The registry covers 475 public types in 43 modules, including nested records and responses. A separate local durable model covers the simulator envelope. Rust can decode directly to the chosen type. Other hosts can validate raw bytes through a separate library, and TypeScript and Python can generate field hints.
 
-This layer uses `std` and is disabled by default. The shared core and the generic JSON visitor retain their `no_std` builds. The visitor uses `serde_json` 1.0.154 with `alloc` and `float_roundtrip`. There is no `simd-json` backend. The saved performance results exclude service-model validation.
+This layer uses `std` and is disabled by default. The shared core and the generic JSON visitor retain their `no_std` builds. The visitor uses `serde_json` 1.0.154 with `alloc` and `float_roundtrip`. There is no `simd-json` backend. The earlier cross-runtime results exclude service-model validation. A separate [Node.js measurement](results/node-events/README.md) compares loading the catalog and calling its validators.
 
 ## SnapStart and reseeding
 

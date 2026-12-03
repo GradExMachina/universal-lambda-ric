@@ -1,0 +1,13 @@
+model,path,processes,warm_sequences,nine_ms,nine_p95_ms,final_event_ms,per_event_us,launch_ms,first_peak_mib,last_peak_mib
+durable::Invocation,fused,24,120,26.613,51.564,5.538,3178.934,32.412,88.062,116.602
+durable::Invocation,fused-loaded,24,120,26.755,43.266,5.745,3165.822,33.925,88.615,117.705
+durable::Invocation,plain,24,120,29.007,52.746,6.061,3272.355,32.489,101.070,141.115
+durable::Invocation,loaded,24,120,29.228,53.512,6.043,3273.331,33.622,102.029,141.977
+durable::Invocation,checked-direct,24,120,39.265,63.039,8.253,4424.440,34.016,108.238,146.584
+durable::Invocation,validated,24,120,39.469,64.477,8.292,4472.598,34.702,108.607,148.482
+sqs::SqsEvent,fused,24,120,1.160,1.237,0.126,127.292,32.390,56.893,56.998
+sqs::SqsEvent,fused-loaded,24,120,1.149,1.191,0.122,126.611,33.992,57.439,57.547
+sqs::SqsEvent,plain,24,120,1.431,1.520,0.156,156.740,32.173,56.834,57.037
+sqs::SqsEvent,loaded,24,120,1.420,1.476,0.156,156.387,33.203,57.568,57.777
+sqs::SqsEvent,checked-direct,24,120,1.565,1.619,0.170,172.612,33.858,58.621,58.832
+sqs::SqsEvent,validated,24,120,1.909,2.018,0.207,208.755,33.814,58.502,58.811
