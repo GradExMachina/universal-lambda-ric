@@ -1,0 +1,18 @@
+[workspace]
+
+[package]
+name = "app"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "app"
+path = "main.rs"
+
+[dependencies]
+universal-bootstrap = { path = ".." }
+lambda_runtime = "=1.5.0"
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt"] }
+futures-util = "0.3"

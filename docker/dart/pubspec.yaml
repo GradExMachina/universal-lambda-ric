@@ -1,0 +1,10 @@
+name: universal_app
+publish_to: none
+environment:
+  sdk: ">=2.19.0 <3.0.0"
+dependencies:
+  ffi: 2.0.2
+  aws_lambda_dart_runtime:
+    git:
+      url: https://github.com/awslabs/aws-lambda-dart-runtime.git
+      ref: bf47059d53b74bc6f227aafc29872ba16703f3eb

@@ -6,7 +6,18 @@ Thirteen hosts share a Linux Rust transport built with `#![no_std]`, `alloc` and
 
 This is a research prototype with no AWS affiliation or endorsement. The host still owns handler loading, scheduling, credentials, application state and SDK integration. No AWS deployment or real snapshot was used.
 
-## Use the Node.js client in Docker
+## Keep your handler in a Lambda container
+
+The [Docker guide](docker/README.md) lists the supported handler signatures, build commands and restore hooks for all 14 hosts. Node.js and CPython can swap a native module in an existing AWS image. Ruby, Perl, R, Julia and PowerShell have reusable script parents. Go, Rust, Swift, C++, Dart, .NET and Zig build the application from source. Several need a different startup call. Julia and Zig use conventions defined by this project.
+
+All 14 container paths passed ordinary and simulated-restore tests on Linux ARM64. Six also passed an 8 MiB streaming test through their handler API. See the [streaming and restore table](docker/README.md#streaming-and-restore) for coverage. Run the suite with Docker and Python 3.
+
+```sh
+python3 docker/test.py
+python3 docker/test.py --snapshot --skip-build
+```
+
+### Use the Node.js client in Docker
 
 For an existing AWS Node.js 24 container, build the client locally for your function's architecture.
 

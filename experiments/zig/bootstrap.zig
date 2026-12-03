@@ -110,10 +110,7 @@ pub const Runtime = struct {
         }
     };
 
-    fn invoke(self: *Runtime, uri: std.Uri, replay: bool, streaming: bool, chunks: usize, probe: usize) !void {
-        var arena = std.heap.ArenaAllocator.init(alloc);
-        defer arena.deinit();
-        const a = arena.allocator();
+    fn poll(self: *Runtime, uri: std.Uri, a: std.mem.Allocator, replay: bool) !Invocation {
         var id: bytes = "";
         var attempt: bytes = "";
         var kind = json_header.value;
@@ -138,6 +135,18 @@ pub const Runtime = struct {
         };
         if (id.len == 0) return error.MissingId;
         for (id) |c| if (!std.ascii.isAlphanumeric(c) and c != '-' and c != '_') return error.InvalidId;
+        return .{ .body = body, .id = id, .attempt = attempt, .kind = kind };
+    }
+
+    fn invoke(self: *Runtime, uri: std.Uri, replay: bool, streaming: bool, chunks: usize, probe: usize) !void {
+        var arena = std.heap.ArenaAllocator.init(alloc);
+        defer arena.deinit();
+        const a = arena.allocator();
+        const event = try self.poll(uri, a, replay);
+        const id = event.id;
+        const attempt = event.attempt;
+        const kind = event.kind;
+        const body = event.body;
         var reply: bytes = body;
         if (replay) {
             const d = try std.json.parseFromSliceLeaky(std.json.Value, a, body, .{});
@@ -159,6 +168,38 @@ pub const Runtime = struct {
         try self.post(path, reply, if (attempt.len > 0) &headers else headers[0..1]);
     }
 };
+
+// Each slice is valid until the invocation completes. Allocate results from
+// the supplied arena, or return static bytes.
+pub const Invocation = struct { body: bytes, id: bytes, attempt: bytes, kind: bytes };
+
+pub fn run(handler: anytype, before: anytype, after: anytype) !void {
+    const addr = std.posix.getenv("AWS_LAMBDA_RUNTIME_API") orelse return error.MissingEndpoint;
+    const base = try std.mem.concat(alloc, u8, &.{ "http://", addr, "/2018-06-01/runtime/" });
+    defer alloc.free(base);
+    var c = Runtime{ .base = base, .http = .{ .allocator = alloc } };
+    defer c.http.deinit();
+    try c.snapstart(before, after);
+    const url = try std.mem.concat(alloc, u8, &.{ base, "invocation/next" });
+    defer alloc.free(url);
+    const uri = try std.Uri.parse(url);
+    while (true) {
+        var arena = std.heap.ArenaAllocator.init(alloc);
+        defer arena.deinit();
+        const a = arena.allocator();
+        const e = try c.poll(uri, a, false);
+        const headers = [_]std.http.Header{ json_header, .{ .name = "Lambda-Runtime-Invocation-Id", .value = e.attempt } };
+        const extra = headers[0..if (e.attempt.len == 0) @as(usize, 1) else 2];
+        const reply = handler(a, e) catch |err| {
+            const path = try std.mem.concat(a, u8, &.{ "invocation/", e.id, "/error" });
+            const body = try std.json.stringifyAlloc(a, .{ .errorType = "Zig.Error", .errorMessage = @errorName(err) }, .{});
+            try c.post(path, body, extra);
+            continue;
+        };
+        const path = try std.mem.concat(a, u8, &.{ "invocation/", e.id, "/response" });
+        try c.post(path, reply, extra);
+    }
+}
 
 fn beforeSnapshot() !void {}
 fn afterRestore(_: [32]u8) !void {}

@@ -1,0 +1,93 @@
+package lambda
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"os"
+
+	ric "fadews.local/ric"
+	"github.com/aws/aws-lambda-go/lambdacontext"
+)
+
+// Register both callbacks in main before lambda.Start, if required.
+var UniversalBeforeSnapshot = func() error { return nil }
+var UniversalAfterRestore = func([32]byte) error { return nil }
+var native *ric.Client
+
+func (c *runtimeAPIClient) next(ctx context.Context) (*invoke, error) {
+	if lambdacontext.MaxConcurrency() != 1 {
+		return nil, errors.New("single-worker transport")
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	if native == nil {
+		conn, err := ric.New(os.Getenv("AWS_LAMBDA_RUNTIME_API"), "fadews-go/0.1")
+		if err != nil {
+			return nil, err
+		}
+		if err := conn.SnapStart(UniversalBeforeSnapshot, UniversalAfterRestore); err != nil {
+			conn.Close()
+			return nil, err
+		}
+		native = conn
+	}
+	e, err := native.Next()
+	if err != nil {
+		return nil, err
+	}
+	headers := http.Header{}
+	for k, name := range []string{headerDeadlineMS, headerAWSRequestID, headerTraceID,
+		headerInvokedFunctionARN, headerClientContext, headerCognitoIdentity,
+		headerTenantID, "Content-Type", "Lambda-Runtime-Invocation-Id"} {
+		if e.Header[k] != "" {
+			headers.Set(name, e.Header[k])
+		}
+	}
+	return &invoke{id: e.Header[ric.RequestID], payload: bytes.NewBuffer(e.Body), headers: headers, client: c}, nil
+}
+
+func (i *invoke) reply(ct string) ric.Reply {
+	return ric.Reply{RequestID: i.id, InvocationID: i.headers.Get("Lambda-Runtime-Invocation-Id"), ContentType: ct}
+}
+
+func (i *invoke) success(body io.Reader, ct string) error {
+	r := i.reply(ct)
+	switch b := body.(type) {
+	case *jsonOutBuffer:
+		return native.Respond(r, b.Bytes())
+	case *bytes.Buffer:
+		return native.Respond(r, b.Bytes())
+	case *bytes.Reader:
+		data, err := io.ReadAll(b)
+		if err != nil {
+			return err
+		}
+		return native.Respond(r, data)
+	case nil:
+		return native.Respond(r, nil)
+	}
+	s, err := native.Stream(r)
+	if err != nil {
+		return err
+	}
+	defer s.Abort()
+	if _, err := io.Copy(s, body); err != nil {
+		return s.Fail("Go.StreamError", safeMarshal(lambdaErrorResponse(err)))
+	}
+	return s.Close()
+}
+
+func (i *invoke) failure(body io.Reader, ct string, cause []byte) error {
+	data, err := io.ReadAll(body)
+	if err != nil {
+		return err
+	}
+	if len(cause) >= xrayErrorCauseMaxSize {
+		cause = nil
+	}
+	return native.InvocationError(i.reply(ct), data, "Go.Error", string(cause))
+}

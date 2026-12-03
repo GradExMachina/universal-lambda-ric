@@ -1,0 +1,10 @@
+.git
+dist
+target
+**/target
+**/node_modules
+**/.dart_tool
+**/.build
+**/obj
+**/bin
+**/__pycache__
