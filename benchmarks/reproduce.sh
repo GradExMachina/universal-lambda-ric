@@ -47,9 +47,7 @@ build() {
     fi
     if want Node; then
         if ! want Python; then
-            cargo build --locked --release --target-dir target/json -p fadews-ric-node --features json
-            mkdir -p dist/json
-            cp target/json/release/libfadews_ric_node.so dist/json/rapid-client.node
+            make node-json
         fi
         if [[ ! -f $CPP_NODE_CLIENT ]]; then
             checkout aws/aws-lambda-nodejs-runtime-interface-client e0ce832beceb697d2aba7a3783bb596c48154208

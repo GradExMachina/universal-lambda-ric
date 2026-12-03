@@ -71,6 +71,36 @@ Only the last two paths build the normalized context. Validation adds a second p
 
 [Reproduce the Node.js comparison](results/node-events/README.md#comparison-with-the-original-c-addon) · [Medians and p95s](results/node-events/native.csv) · [Raw samples](results/node-events/native.jsonl)
 
+#### Try `receiveJson()`
+
+When a handler needs only the payload and headers, `receiveJson()` builds JavaScript values directly from the native receive buffer in one pass. In the [replay probe](benchmarks/compare/node_events.cjs), this took **27.29 ms** for nine events, **33.1% less time** than the validated path and **76.4% less** than the C++ baseline. The final event alone took **5.78 ms**, down from **24.08 ms**. This path skips both model validation and normalized context construction.
+
+Run the [one-invocation example](examples/receive-json.cjs) against a local test server with Rust, Make and Node.js. The server sends the final durable page and checks that the example counts 41 operations.
+
+```sh
+make node-json
+node --test json/tests/receive-json.cjs
+```
+
+In a custom bootstrap, set `AWS_LAMBDA_RUNTIME_API` before loading `dist/json/rapid-client.node`. Inside the async invocation loop, read the decoded value without calling `JSON.parse`.
+
+```js
+const event = await ric.receiveJson();
+const id = event.headers["lambda-runtime-aws-request-id"];
+const attempt = event.headers["lambda-runtime-invocation-id"] ?? "";
+if (Object.hasOwn(event, "payload")) {
+  const ops = event.payload?.InitialExecutionState?.Operations;
+  const count = Array.isArray(ops) ? ops.length : 0;
+  ric.respond(id, Buffer.from(String(count)), "application/json", attempt);
+} else {
+  const type = "Runtime.InvalidEvent";
+  const error = JSON.stringify({ errorType: type, errorMessage: "Expected a JSON event" });
+  ric.reportError(id, error, "", attempt, type);
+}
+```
+
+Check for the property because JSON `null`, `false` and `0` are valid. If decoding fails or the media type is unsupported, the addon returns a Buffer in `event.body`. The complete example reports an invocation error for that case. Its page counter illustrates the API. The timed probe also summed step result lengths and posted through `done()` to match the original addon.
+
 ### Including the durable SDK and handler
 
 An earlier [local SDK test](benchmarks/README.md) measured the time spent executing the nine invocations, including checkpointing and the handler. With host JSON decoding, median active time went from **1,008.5 to 977.3 ms** for Node.js and **1,137.8 to 1,092.2 ms** for Python. The gains were much smaller than in replay alone. Neither test measures service latency, cold starts or billing.

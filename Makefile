@@ -59,7 +59,12 @@ test-all: test go dotnet
 	$(PYTHON) tests/conformance.py $(RUBY) tests/probes/ruby.rb
 	$(PYTHON) tests/conformance.py $(DOTNET) dist/dotnet/Probe.dll
 
-.PHONY: json
+.PHONY: node-json json
+node-json: | dist
+	mkdir -p dist/json
+	$(CARGO) build --locked --release --target-dir target/json -p fadews-ric-node --features json
+	cp target/json/release/libfadews_ric_node.so dist/json/rapid-client.node
+
 json: | dist
 	mkdir -p dist/json
 	$(CARGO) build --locked --release --target-dir target/json -p fadews-ric-ffi -p fadews-ric-node --features json
@@ -72,6 +77,7 @@ TSC ?= tsc
 test-json: json
 	$(CARGO) test --locked -p fadews-json
 	$(NODE) json/tests/node.cjs
+	$(NODE) --test json/tests/receive-json.cjs
 	PYTHONPATH=dist/json:json/generated $(PYTHON) json/tests/python_client.py
 
 test-models: test-json
